@@ -18,7 +18,7 @@ for cpu in arm64 x86_64; do
         macos/Library.swift macos/PickerView.swift macos/App.swift -o "build/EmoticonPaste-$cpu"
 done
 lipo -create build/EmoticonPaste-{arm64,x86_64} -output "$bin"
-lipo -verify_arch arm64 x86_64 "$bin"
+lipo "$bin" -verify_arch arm64 x86_64
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose "$app"
 ditto -c -k --keepParent --norsrc "$app" build/EmoticonPaste-macOS.zip
