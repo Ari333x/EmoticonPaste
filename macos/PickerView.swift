@@ -96,7 +96,7 @@ private struct FaceButton: View {
                     .foregroundColor(Color(rgb: 0x121D33))
                 Text(face.name).foregroundColor(Color(rgb: 0x55647B)).padding(.bottom, 9)
             }
-            .frame(maxWidth: .infinity).frame(height: 76)
+            .frame(maxWidth: .infinity).frame(height: 82)
             .background(selected ? Color(rgb: 0xDBEAFF) : hovered ? Color(rgb: 0xEFF6FF) : .white)
             .overlay(RoundedRectangle(cornerRadius: 3)
                 .stroke(Color(rgb: selected || hovered ? 0x478AE3 : 0xD5DEEB)))
@@ -271,10 +271,11 @@ struct PickerView: View {
     private var footer: some View {
         HStack {
             Image(systemName: "questionmark.circle.fill").foregroundColor(.blue)
-            Text(library.message.isEmpty ? "Right-click a face for favorites." : library.message)
+            Text(library.message.isEmpty ? "Right-click a face to add or remove a favorite." : library.message)
             Spacer()
             Divider()
-            Text("\(library.results.count) emoticons").padding(.horizontal, 6)
+            Text(library.results.count == 1 ? "1 emoticon" : "\(library.results.count) emoticons")
+                .padding(.horizontal, 6)
             Divider()
             Toggle("Hide after copying", isOn: $library.hideAfterCopy).toggleStyle(.checkbox)
         }.padding(.horizontal, 9).frame(height: 26).background(Color.cream)

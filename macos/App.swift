@@ -279,7 +279,8 @@ final class App: NSObject, NSApplicationDelegate {
         view.layoutSubtreeIfNeeded()
         let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
         view.cacheDisplay(in: view.bounds, to: bitmap)
-        try! bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "build/mac-preview.png"))
+        let preview = URL(fileURLWithPath: "build/mac-preview.png")
+        try? bitmap.representation(using: .png, properties: [:])?.write(to: preview)
         precondition(!library.shortcut.isEmpty && window.isVisible)
         precondition(library.results.count == 609 && library.catalog.folders.count == 12)
         library.query = "SHRUG"
@@ -308,8 +309,17 @@ final class App: NSObject, NSApplicationDelegate {
         precondition(restored.favorites.contains(shrug.text) && !restored.hideAfterCopy)
         precondition(restored.recent == test.recent)
         board.releaseGlobally()
-        hide()
+        // Exercise the registered shortcut handler without sending system keystrokes.
+        var press: EventRef?
+        precondition(CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kEventHotKeyPressed),
+                                 GetCurrentEventTime(), 0, &press) == noErr)
+        precondition(SendEventToEventTarget(press, GetApplicationEventTarget()) == noErr)
         precondition(!window.isVisible)
+        precondition(SendEventToEventTarget(press, GetApplicationEventTarget()) == noErr)
+        precondition(window.isVisible)
+        ReleaseEvent(press)
+        library.copy(shrug)
+        precondition(!window.isVisible && library.recent.first == shrug.text)
         print("Passed on \(ProcessInfo.processInfo.operatingSystemVersionString): 609 faces, search, hotkey registration, clipboard, favorites, recent, settings, window")
         NSApp.terminate(nil)
     }
