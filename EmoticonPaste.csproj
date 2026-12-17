@@ -27,7 +27,7 @@
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Compile Include="src\Art.cs;src\Library.cs;src\Picker.cs;src\TilePanel.cs" />
-    <!-- The picker loads the original UTF-8 resources by name at runtime. -->
+    <!-- Keep these names in sync with GetManifestResourceStream. -->
     <EmbeddedResource Include="src\Faces.tsv">
       <LogicalName>Faces.tsv</LogicalName>
     </EmbeddedResource>

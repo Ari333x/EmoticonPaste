@@ -27,7 +27,7 @@ namespace EmoticonPaste
         }
         [STAThread] static int Main(string[] args)
         {
-            // Keep all test data beside the runner, independent of the launch directory.
+            // Leave the user's settings alone.
             string path=Path.Combine(Output,"test-"+Guid.NewGuid()+".txt");
             try
             {
@@ -38,6 +38,7 @@ namespace EmoticonPaste
                 Expect(model.Categories.All(c=>model.Filter(c,"").Count>=50),"folders");
                 Expect(model.Filter(Library.All,"shrug").First().Text==@"¯\_(ツ)_/¯","name search");
                 Expect(model.Filter(Library.All,"HAPPY CAT").First().Name=="Happy cat","multi word");
+                Expect(model.Filter(Library.All,"applause").Single().Name=="Clapping","old name search");
                 Expect(model.Filter(Library.All,"(╯°□°)╯︵ ┻━┻").First().Name=="Table flip","text search");
                 string clipboard=null;
                 bool busy=false;
@@ -48,7 +49,7 @@ namespace EmoticonPaste
                 });
                 if(args.Contains("--interactive"))
                 {
-                    // Exercise real mouse and shortcut input without changing the clipboard.
+                    // Manual tests use the same fake clipboard.
                     picker.Window.Title="Emoticon Paste (test)";
                     picker.Start();
                     app.Run(picker.Window);
@@ -67,7 +68,14 @@ namespace EmoticonPaste
                 tiles.UpdateLayout();
                 Expect(tiles.ItemContainerGenerator.ContainerFromIndex(0)!=null,"return to top");
                 var face=model.Faces.First(f=>f.Name=="Shrug");
+                var edit=picker.Find<MenuItem>("EditMenu");
+                var favorite=picker.Find<MenuItem>("FavoriteItem");
+                tiles.SelectedItem=face;
+                edit.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                Expect((string)favorite.Header=="_Add to Favorites","add favorite label");
                 picker.Toggle(face);
+                edit.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                Expect((string)favorite.Header=="_Remove from Favorites","remove favorite label");
                 picker.Navigate(Library.Stars);
                 Expect(tiles.Items.Count==1,"favorites");
                 picker.Find<CheckBox>("AutoHide").IsChecked=model.AutoHide=false;
@@ -99,7 +107,7 @@ namespace EmoticonPaste
                     return new Typeface(n.Trim()).TryGetGlyphTypeface(out type)?type:null;
                 }).Where(t=>t!=null).ToList();
                 var missing=string.Concat(model.Faces.SelectMany(f=>f.Text).Distinct().Where(c=>!fonts.Any(t=>t.CharacterToGlyphMap.ContainsKey(c))));
-                Console.WriteLine("Uncovered glyphs: "+missing);
+                if(missing.Length>0) Console.WriteLine("Missing characters: "+missing);
                 Console.WriteLine("Tests passed");
                 app.Shutdown();
                 return 0;

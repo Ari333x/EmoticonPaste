@@ -8,7 +8,7 @@ using System.Windows.Input;
 
 namespace EmoticonPaste
 {
-    /// <summary>A searchable catalog entry. Its exact Unicode text identifies it in settings.</summary>
+    // Settings identify faces by text, so renaming one keeps it in Favorites.
     public class Face
     {
         public string Name { get; set; }
@@ -38,9 +38,9 @@ namespace EmoticonPaste
                 {
                     if (line.Length == 0) continue;
                     var parts = line.Split('\t');
-                    if (parts.Length != 2 || string.IsNullOrWhiteSpace(parts[0]) ||
+                    if (parts.Length < 2 || parts.Length > 3 || string.IsNullOrWhiteSpace(parts[0]) ||
                         string.IsNullOrWhiteSpace(parts[1]))
-                        throw new InvalidDataException("Expected two nonempty TSV columns in " + line);
+                        throw new InvalidDataException("Invalid row in Faces.tsv: " + line);
                     if (line[0] == '#')
                     {
                         Categories.Add(category = parts[0].Substring(1));
@@ -49,11 +49,13 @@ namespace EmoticonPaste
                     }
                     if (category.Length == 0 || !unique.Add(parts[1]))
                         throw new InvalidDataException(line);
+                    // The optional third column keeps old names searchable.
+                    string aliases = parts.Length == 3 ? " " + parts[2] : "";
                     Faces.Add(new Face { Name = parts[0], Text = parts[1], Category = category,
-                        Tags = parts[0] + " " + tags });
+                        Tags = parts[0] + " " + tags + aliases });
                 }
             }
-            // Start with a sampler, then interleave the folders for browsing.
+            // Show these first, then take turns pulling from each category.
             var order = new [] { "Sunshine", "Shrug", "Bear", "Heart eyes",
                 "Table flip", "Cool shades", "Bear hug", "Flower smile",
                 "Lenny face", "Crying", "Cat", "Magic",
@@ -65,7 +67,7 @@ namespace EmoticonPaste
             Faces = featured.Concat(rest).ToList();
         }
 
-        // Preserve case in faces such as :D, but match names and keywords case-insensitively.
+        // Only the face itself is case-sensitive.
         public List<Face> Filter(string folder, string query)
         {
             IEnumerable<Face> results = Faces;
@@ -107,7 +109,7 @@ namespace EmoticonPaste
             }
         }
 
-        // Write beside the destination so a failed write leaves the previous settings intact.
+        // Keep the old settings until the new file is ready.
         public void Save(string file)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));

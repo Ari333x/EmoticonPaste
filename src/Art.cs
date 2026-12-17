@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 namespace EmoticonPaste
 {
-    // All the little toolbar and folder images share a 24-unit drawing grid.
+    // Draw each icon on a 24 by 24 grid.
     static class Art
     {
         static Dictionary<string,ImageSource> cache = new Dictionary<string,ImageSource>();

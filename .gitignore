@@ -1,4 +1,4 @@
-# .NET Framework, MSBuild, NuGet and tests
+# Build and test files
 [Bb]in/
 [Oo]bj/
 /build/
@@ -20,7 +20,7 @@ TestResults/
 *.bak
 *.dmp
 
-# Visual Studio, VS Code and Rider
+# Editors
 .vs/
 .vscode/
 .idea/
@@ -32,7 +32,7 @@ _ReSharper*/
 *.DotSettings.user
 *.sln.iml
 
-# Local configuration and signing material
+# Local settings and keys
 .env
 .env.*
 !.env.example
@@ -44,7 +44,7 @@ _ReSharper*/
 *.pubxml
 *.publishsettings
 
-# Windows Explorer and desktop metadata
+# Desktop files
 Thumbs.db
 [Dd]esktop.ini
 *.lnk

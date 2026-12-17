@@ -7,7 +7,7 @@ namespace EmoticonPaste
 {
     static class MakeIcon
     {
-        // Pack PNG frames at each Windows icon size, all drawn from the same vector.
+        // Each size gets its own PNG inside the .ico file.
         [STAThread] static void Main(string[] args)
         {
             using (var stream = File.Create(args[0]))

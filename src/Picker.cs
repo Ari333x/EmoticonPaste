@@ -37,7 +37,7 @@ namespace EmoticonPaste
             {
                 if (!first)
                 {
-                    // A second sign-in launch must not bring the existing picker to the front.
+                    // Only a manual launch should show the existing window.
                     if (!minimized && OpenMessage != 0)
                         PostMessage(new IntPtr(0xffff), OpenMessage, IntPtr.Zero, IntPtr.Zero);
                     return;
@@ -45,7 +45,6 @@ namespace EmoticonPaste
                 var app = CreateApp();
                 var picker = new Picker(new Library(), Settings, text => Clipboard.SetText(text,TextDataFormat.UnicodeText));
                 picker.Start(minimized);
-                // Start the message loop without showing a window at sign-in.
                 if (!minimized) picker.Window.Show();
                 app.Run();
             }
@@ -139,6 +138,12 @@ namespace EmoticonPaste
             Menu("HideItem",Hide);
             Menu("ExitItem",Exit);
             Menu("FindItem",FocusSearch);
+            Find<MenuItem>("EditMenu").SubmenuOpened+=(s,e)=>{
+                var face=tiles.SelectedItem as Face;
+                var item=Find<MenuItem>("FavoriteItem");
+                item.IsEnabled=face!=null;
+                item.Header=face!=null && face.Saved ? "_Remove from Favorites" : "_Add to Favorites";
+            };
             Menu("FavoriteItem",()=>Toggle(tiles.SelectedItem as Face));
             Menu("ClearItem",()=> { library.Recent.Clear(); Save(); if(folder==Library.History) Refresh(); });
             Menu("AllItem",()=>Navigate(Library.All));
@@ -253,9 +258,9 @@ namespace EmoticonPaste
             Find<TextBlock>("Count").Text=results.Count+(results.Count==1?" emoticon":" emoticons");
             Find<Button>("Random").IsEnabled=Find<MenuItem>("RandomItem").IsEnabled=results.Count>0;
             Find<TextBlock>("Empty").Text=results.Count>0 ? "" :
-                search.Text.Trim().Length>0 ? "No matches in "+folder+".\nTry another search or choose All Emoticons." :
-                folder==Library.Stars ? "Right-click an emoticon to add it to Favorites." :
-                "Your most recently copied emoticons will appear here.";
+                search.Text.Trim().Length>0 ? "No matches in "+folder+"." :
+                folder==Library.Stars ? "Right-click a face to save it here." :
+                "Faces you copy will show up here.";
             Ready();
         }
 
@@ -309,9 +314,9 @@ namespace EmoticonPaste
         void Ready()
         {
             reset.Stop();
-            status.Text=saveFailed?"Could not access your local settings.":
-                folder==Library.Stars?"Right-click to remove from Favorites.":
-                "Right-click an emoticon to add it to Favorites.";
+            status.Text=saveFailed?"Can't open the settings file.":
+                folder==Library.Stars?"Right-click to remove a favorite.":
+                "Right-click to add to Favorites.";
         }
         void Say(string message)
         {
@@ -327,24 +332,24 @@ namespace EmoticonPaste
         }
         internal void Toggle(Face face)
         {
-            if(face==null) {Say("Select an emoticon first."); return;}
+            if(face==null) {Say("Pick a face first."); return;}
             face.Saved=!face.Saved;
             Save();
             if(folder==Library.Stars) Refresh();
             else tiles.Items.Refresh();
-            Say(face.Name+(face.Saved?" added to":" removed from")+" Favorites.");
+            Say(face.Saved?"Added to Favorites.":"Removed from Favorites.");
         }
-        // Update history and focus only after Windows accepts the clipboard text.
+        // Failed copies shouldn't show up in Recent.
         internal void Copy(Face face)
         {
             if(face==null) return;
             try { setClipboard(face.Text); }
-            catch(ExternalException) {Say("Clipboard busy. Please try again."); return;}
+            catch(ExternalException) {Say("Clipboard busy. Try again."); return;}
             library.Record(face);
             Save();
             if(folder==Library.History) Refresh();
             if(library.AutoHide) Hide();
-            else Say("Copied "+face.Name+" to the clipboard. Paste with Ctrl+V.");
+            else Say("Copied! Paste with Ctrl+V.");
         }
 
         internal void Start(bool minimized = false)
@@ -363,8 +368,8 @@ namespace EmoticonPaste
             {
                 foreach(Key key in new[]{Key.M,Key.J,Key.K,Key.U})
                     if(Register(key)) break;
-                string message="Ctrl+Alt+"+wanted+" is unavailable. "+
-                    (hotkey==0?"Open the picker from the tray and choose another shortcut.":"Using "+Shortcut+" instead.");
+                string message="Can't use Ctrl+Alt+"+wanted+". "+
+                    (hotkey==0?"Right-click the tray icon to pick a new shortcut.":"Use "+Shortcut+" instead.");
                 if(minimized) tray.ShowBalloonTip(5000,"Emoticon Paste",message,Forms.ToolTipIcon.Info);
                 else MessageBox.Show(message,"Emoticon Paste");
             }
@@ -374,7 +379,7 @@ namespace EmoticonPaste
         {
             if(hotkey!=0 && library.Shortcut==key) return true;
             int id=hotkey==1?2:1;
-            // Reserve the new key before releasing the old one so a conflict is harmless.
+            // Keep the old shortcut until the new one works.
             // MOD_NOREPEAT | MOD_CONTROL | MOD_ALT
             if(!RegisterHotKey(handle,id,0x4003,(uint)KeyInterop.VirtualKeyFromKey(key))) return false;
             if(hotkey!=0) UnregisterHotKey(handle,hotkey);
@@ -424,7 +429,7 @@ namespace EmoticonPaste
                 FontFamily=Window.FontFamily,SizeToContent=SizeToContent.WidthAndHeight,
                 Background=new SolidColorBrush(Color.FromRgb(236,233,216))};
             var body=new StackPanel {Margin=new Thickness(16)};
-            body.Children.Add(new TextBlock {Text="Show or hide Emoticon Paste from any app."});
+            body.Children.Add(new TextBlock {Text="Pick a letter for your shortcut."});
             var row=new StackPanel {Orientation=Orientation.Horizontal,Margin=new Thickness(0,14,0,14)};
             row.Children.Add(new TextBlock {Text="Ctrl + Alt +   ",VerticalAlignment=VerticalAlignment.Center});
             var letters=new ComboBox {Width=76,ItemsSource=Enumerable.Range(0,26).Select(i=>Key.A+i).ToArray(),
@@ -435,7 +440,7 @@ namespace EmoticonPaste
             var ok=new Button { Content="OK",IsDefault=true,Width=78,Height=24,Margin=new Thickness(0,0,6,0)};
             ok.Click+=(s,e)=>{
                 if(!Register((Key)letters.SelectedItem))
-                    MessageBox.Show(dialog,"Shortcut unavailable. Choose another letter.","Emoticon Paste");
+                    MessageBox.Show(dialog,"That shortcut didn't work. Try another letter.","Emoticon Paste");
                 else {Save(); dialog.Close();}
             };
             buttons.Children.Add(ok);
@@ -449,11 +454,13 @@ namespace EmoticonPaste
         void Help()
         {
             MessageBox.Show(Window,
-                Shortcut+" opens and hides the picker. Change it in Tools.\n\n"+
-                "Search the current folder with Ctrl+F. Press Down to browse with the arrow keys. Click or press Enter to copy, then paste with Ctrl+V.\n\n"+
-                "Right-click or press Ctrl+D to toggle a favorite. Random selects a face for you to preview.\n\n"+
-                "Esc clears a search or hides the picker. The red X hides it in the notification area. File > Exit closes it completely.",
-                "Using Emoticon Paste");
+                "Click a face to copy it. Paste with Ctrl+V.\n"+
+                "Right-click or press Ctrl+D to add or remove a favorite.\n\n"+
+                "Press "+Shortcut+" to show or hide the app.\n"+
+                "Use Ctrl+F to search, then press Enter to copy.\n"+
+                "Esc clears the search or hides the window.\n\n"+
+                "X hides the app. File > Exit quits it.",
+                "Emoticon Paste Help");
         }
     }
 }

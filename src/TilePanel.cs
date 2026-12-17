@@ -6,8 +6,7 @@ using System.Windows.Media;
 
 namespace EmoticonPaste
 {
-    // A fixed-height, wrapping grid. Keep only the visible rows and one spare
-    // row on each side so typing in the search field stays responsive.
+    // Draw the visible rows plus one above and below for scrolling.
     public class TilePanel : VirtualizingPanel, IScrollInfo
     {
         const double Row = 84;
@@ -77,7 +76,7 @@ namespace EmoticonPaste
 
         protected override void OnItemsChanged(object sender,ItemsChangedEventArgs args)
         {
-            // The owner replaces or refreshes the filtered list as a whole.
+            // Each search replaces the whole list.
             if(args.Action==System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
                 RemoveInternalChildRange(0,InternalChildren.Count);
             base.OnItemsChanged(sender,args);
@@ -115,7 +114,7 @@ namespace EmoticonPaste
         public void PageDown() { SetVerticalOffset(offset+ViewportHeight); }
         public void MouseWheelUp() { SetVerticalOffset(offset-Row*2); }
         public void MouseWheelDown() { SetVerticalOffset(offset+Row*2); }
-        // IScrollInfo requires these methods. The grid wraps to fit its viewport.
+        // Rows wrap, so there's no horizontal scrolling.
         public void SetHorizontalOffset(double x) {}
         public void LineLeft() {}
         public void LineRight() {}
