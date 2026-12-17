@@ -1,0 +1,57 @@
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>EmoticonPaste</AssemblyName>
+    <RootNamespace>EmoticonPaste</RootNamespace>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <OutputPath>.\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
+    <ApplicationIcon>$(IntermediateOutputPath)app.ico</ApplicationIcon>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <DebugSymbols Condition="'$(Configuration)' == 'Debug'">true</DebugSymbols>
+    <CodePage>65001</CodePage>
+    <WarningLevel>4</WarningLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Compile Include="src\Art.cs;src\Library.cs;src\Picker.cs;src\TilePanel.cs" />
+    <!-- The picker loads the original UTF-8 resources by name at runtime. -->
+    <EmbeddedResource Include="src\Faces.tsv">
+      <LogicalName>Faces.tsv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\Window.xaml">
+      <LogicalName>Window.xaml</LogicalName>
+    </EmbeddedResource>
+    <None Include="tools\MakeIcon.cs;tests\Tests.cs" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
+  <Target Name="GenerateIcon" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences"
+          Inputs="tools\MakeIcon.cs;src\Art.cs;$(MSBuildProjectFullPath)" Outputs="$(ApplicationIcon)">
+    <Csc Sources="tools\MakeIcon.cs;src\Art.cs" References="@(ReferencePath)" NoConfig="true" NoStandardLib="true"
+         TargetType="exe" OutputAssembly="$(IntermediateOutputPath)MakeIcon.exe"
+         CodePage="65001" WarningLevel="4" TreatWarningsAsErrors="true" />
+    <Exec Command="&quot;$(IntermediateOutputPath)MakeIcon.exe&quot; &quot;$(ApplicationIcon)&quot;" />
+  </Target>
+
+  <Target Name="Test" DependsOnTargets="Build">
+    <Csc Sources="@(Compile);tests\Tests.cs" References="@(ReferencePath)" Resources="@(EmbeddedResource)"
+         NoConfig="true" NoStandardLib="true"
+         TargetType="exe" MainEntryPoint="EmoticonPaste.Tests" OutputAssembly="$(IntermediateOutputPath)Tests.exe"
+         Win32Icon="$(ApplicationIcon)" CodePage="65001" WarningLevel="4" TreatWarningsAsErrors="true" />
+    <Exec Command="&quot;$(IntermediateOutputPath)Tests.exe&quot;" />
+  </Target>
+</Project>

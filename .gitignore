@@ -1,0 +1,51 @@
+# .NET Framework, MSBuild, NuGet and tests
+[Bb]in/
+[Oo]bj/
+/build/
+/artifacts/
+/publish/
+/packages/
+TestResults/
+*.exe
+*.exe.config
+*.dll
+*.pdb
+*.nupkg
+*.snupkg
+*.binlog
+*.coverage*
+*.cache
+*.log
+*.tmp
+*.bak
+*.dmp
+
+# Visual Studio, VS Code and Rider
+.vs/
+.vscode/
+.idea/
+_ReSharper*/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+*.sln.iml
+
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.pubxml
+*.publishsettings
+
+# Windows Explorer and desktop metadata
+Thumbs.db
+[Dd]esktop.ini
+*.lnk
+.DS_Store
