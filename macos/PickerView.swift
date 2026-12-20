@@ -127,7 +127,8 @@ struct PickerView: View {
                     sidebar
                     VStack(spacing: 0) {
                         heading
-                        grid
+                        // A new folder starts with a fresh scroll view at the top.
+                        grid.id(library.folder)
                     }.background(.white)
                 }
                 footer
@@ -241,22 +242,27 @@ struct PickerView: View {
     }
 
     private var grid: some View {
-        ScrollViewReader { proxy in
+        let faces = library.results
+        let selectedID = library.selection.flatMap { faces.indices.contains($0) ? faces[$0].id : nil }
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 4), spacing: 8) {
-                    ForEach(Array(library.results.enumerated()), id: \.element.id) { index, face in
+                    // Use the face itself for both tile identity and scrolling. Row numbers
+                    // repeat across categories and can leave the previous tile on screen.
+                    ForEach(faces) { face in
                         FaceButton(face: face, saved: library.favorites.contains(face.text),
-                                   selected: library.selection == index, copy: { library.copy(face) },
+                                   selected: selectedID == face.id, copy: { library.copy(face) },
                                    favorite: { library.toggle(face) })
-                            .id(index)
                     }
                 }.padding(12)
             }
             .onChange(of: library.scrollRequest) { _ in
-                proxy.scrollTo(library.scrollIndex, anchor: library.scrollIndex == 0 ? .top : nil)
+                let index = library.scrollIndex
+                guard faces.indices.contains(index) else { return }
+                proxy.scrollTo(faces[index].id, anchor: index == 0 ? .top : nil)
             }
             .overlay {
-                if library.results.isEmpty {
+                if faces.isEmpty {
                     Text(emptyMessage).foregroundColor(.secondary)
                 }
             }

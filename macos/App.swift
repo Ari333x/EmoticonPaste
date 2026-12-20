@@ -305,6 +305,8 @@ final class App: NSObject, NSApplicationDelegate {
         library.hideAfterCopy = false
         let folders = library.catalog.folders
         var failures = [String]()
+        library.select(library.results.count - 1)
+        try? await Task.sleep(nanoseconds: 250_000_000)
         for name in ["Animals", "Angry", "Love", "Surprised", "Party", "Playful"] + folders {
             let row = folders.firstIndex(of: name)!
             await click(x: 70, y: CGFloat(289 + row * 25))
@@ -323,6 +325,16 @@ final class App: NSObject, NSApplicationDelegate {
         }
         await click(x: 70, y: 164)
         if library.folder != Catalog.all { failures.append("Couldn't return to All Emoticons") }
+        // Search updates the same grid without changing folders.
+        for query in ["shrug", "table flip", ""] {
+            library.query = query
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            library.clearRecent()
+            await click(x: 280, y: 205)
+            if library.results.isEmpty || library.recent.first != library.results.first?.text {
+                failures.append("Wrong first tile after searching for '\(query)'")
+            }
+        }
         if !failures.isEmpty {
             print(failures.joined(separator: "\n"))
             exit(1)
