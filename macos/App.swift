@@ -112,12 +112,16 @@ final class App: NSObject, NSApplicationDelegate {
             return self.handle(event) ? nil : event
         }
         if testing {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 60) {
+                fputs("Mac smoke test timed out\n", stderr)
+                exit(1)
+            }
             show()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 Task { @MainActor in
                     self.savePreview("mac-preview")
                     await self.testCategorySwitches()
-                    self.smokeTest()
+                    DispatchQueue.main.async { self.smokeTest() }
                 }
             }
         } else if !login && !CommandLine.arguments.contains("--minimized") {
@@ -305,6 +309,7 @@ final class App: NSObject, NSApplicationDelegate {
         library.hideAfterCopy = false
         let folders = library.catalog.folders
         var failures = [String]()
+        print("Testing category changes from the last tile")
         library.select(library.results.count - 1)
         try? await Task.sleep(nanoseconds: 250_000_000)
         for name in ["Animals", "Angry", "Love", "Surprised", "Party", "Playful"] + folders {
@@ -322,11 +327,13 @@ final class App: NSObject, NSApplicationDelegate {
             if library.recent.first != first.text {
                 failures.append("\(name) expected \(first.name), copied \(library.recent.first ?? "nothing")")
             }
+            print("\(name): \(library.results.count) faces, copied \(library.recent.first ?? "nothing")")
         }
         await click(x: 70, y: 164)
         if library.folder != Catalog.all { failures.append("Couldn't return to All Emoticons") }
         // Search updates the same grid without changing folders.
         for query in ["shrug", "table flip", ""] {
+            print("Search: \(query)")
             library.query = query
             try? await Task.sleep(nanoseconds: 200_000_000)
             library.clearRecent()
