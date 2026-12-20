@@ -127,8 +127,8 @@ struct PickerView: View {
                     sidebar
                     VStack(spacing: 0) {
                         heading
-                        // A new folder starts with a fresh scroll view at the top.
-                        grid.id(library.folder)
+                        // Switching folders or clearing a search must start at the first row.
+                        grid.id([library.folder, library.query])
                     }.background(.white)
                 }
                 footer

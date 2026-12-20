@@ -332,11 +332,12 @@ final class App: NSObject, NSApplicationDelegate {
         // Search updates the same grid without changing folders.
         for query in ["shrug", "table flip", ""] {
             library.query = query
-            try? await Task.sleep(nanoseconds: 200_000_000)
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            if query.isEmpty { savePreview("mac-preview-cleared") }
             library.clearRecent()
             await click(x: 280, y: 205)
             if library.results.isEmpty || library.recent.first != library.results.first?.text {
-                failures.append("Wrong first tile after searching for '\(query)'")
+                failures.append("Search '\(query)' expected \(library.results.first?.name ?? "no matches"), copied \(library.recent.first ?? "nothing")")
             }
         }
         if !failures.isEmpty {
