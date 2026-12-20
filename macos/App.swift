@@ -113,7 +113,13 @@ final class App: NSObject, NSApplicationDelegate {
         }
         if testing {
             show()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.smokeTest() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                Task { @MainActor in
+                    self.savePreview("mac-preview")
+                    await self.testCategorySwitches()
+                    self.smokeTest()
+                }
+            }
         } else if !login && !CommandLine.arguments.contains("--minimized") {
             show()
         }
@@ -274,13 +280,59 @@ final class App: NSObject, NSApplicationDelegate {
         alert.runModal()
     }
 
-    private func smokeTest() {
+    private func savePreview(_ name: String) {
         let view = window.contentView!
         view.layoutSubtreeIfNeeded()
         let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
         view.cacheDisplay(in: view.bounds, to: bitmap)
-        let preview = URL(fileURLWithPath: "build/mac-preview.png")
+        let preview = URL(fileURLWithPath: "build/\(name).png")
         try? bitmap.representation(using: .png, properties: [:])?.write(to: preview)
+    }
+
+    // Send clicks only to the test window. Coordinates are points from its top left.
+    private func click(x: CGFloat, y: CGFloat) async {
+        let point = NSPoint(x: x, y: window.frame.height - y)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            NSApp.postEvent(event, atStart: false)
+        }
+        try? await Task.sleep(nanoseconds: 180_000_000)
+    }
+
+    private func testCategorySwitches() async {
+        library.hideAfterCopy = false
+        let folders = library.catalog.folders
+        var failures = [String]()
+        for name in ["Animals", "Angry", "Love", "Surprised", "Party", "Playful"] + folders {
+            let row = folders.firstIndex(of: name)!
+            await click(x: 70, y: CGFloat(289 + row * 25))
+            guard library.folder == name, !library.results.isEmpty,
+                  library.results.allSatisfy({ $0.folder == name }) else {
+                failures.append("Expected \(name), opened \(library.folder)")
+                continue
+            }
+            if ["Animals", "Love", "Party"].contains(name) { savePreview("mac-preview-\(name)") }
+            let first = library.results[0]
+            library.clearRecent()
+            await click(x: 280, y: 205)
+            if library.recent.first != first.text {
+                failures.append("\(name) expected \(first.name), copied \(library.recent.first ?? "nothing")")
+            }
+        }
+        await click(x: 70, y: 164)
+        if library.folder != Catalog.all { failures.append("Couldn't return to All Emoticons") }
+        if !failures.isEmpty {
+            print(failures.joined(separator: "\n"))
+            exit(1)
+        }
+        print("All 12 category clicks copied the expected face")
+        library.hideAfterCopy = true
+        library.clearRecent()
+    }
+
+    private func smokeTest() {
         precondition(!library.shortcut.isEmpty && window.isVisible)
         precondition(library.results.count == 609 && library.catalog.folders.count == 12)
         library.query = "SHRUG"

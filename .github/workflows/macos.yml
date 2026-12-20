@@ -48,4 +48,4 @@ jobs:
         if: always()
         with:
           name: preview-${{ matrix.runner }}
-          path: build/mac-preview.png
+          path: build/mac-preview*.png
