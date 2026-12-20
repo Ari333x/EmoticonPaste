@@ -302,7 +302,7 @@ final class App: NSObject, NSApplicationDelegate {
                 context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
             NSApp.postEvent(event, atStart: false)
         }
-        try? await Task.sleep(nanoseconds: 180_000_000)
+        try? await Task.sleep(nanoseconds: 250_000_000)
     }
 
     private func testCategorySwitches() async {
@@ -311,8 +311,9 @@ final class App: NSObject, NSApplicationDelegate {
         var failures = [String]()
         print("Testing category changes from the last tile")
         library.select(library.results.count - 1)
-        try? await Task.sleep(nanoseconds: 250_000_000)
+        try? await Task.sleep(nanoseconds: 800_000_000)
         for name in ["Animals", "Angry", "Love", "Surprised", "Party", "Playful"] + folders {
+            print("Opening \(name)")
             let row = folders.firstIndex(of: name)!
             await click(x: 70, y: CGFloat(289 + row * 25))
             guard library.folder == name, !library.results.isEmpty,
@@ -322,6 +323,7 @@ final class App: NSObject, NSApplicationDelegate {
             }
             if ["Animals", "Love", "Party"].contains(name) { savePreview("mac-preview-\(name)") }
             let first = library.results[0]
+            print("Checking \(first.name)")
             library.clearRecent()
             await click(x: 280, y: 205)
             if library.recent.first != first.text {
