@@ -294,7 +294,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     // Send clicks only to the test window. Coordinates are points from its top left.
-    private func click(x: CGFloat, y: CGFloat) async {
+    @MainActor private func click(x: CGFloat, y: CGFloat) async {
         let point = NSPoint(x: x, y: window.frame.height - y)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
@@ -305,15 +305,13 @@ final class App: NSObject, NSApplicationDelegate {
         try? await Task.sleep(nanoseconds: 250_000_000)
     }
 
-    private func testCategorySwitches() async {
+    @MainActor private func testCategorySwitches() async {
         library.hideAfterCopy = false
         let folders = library.catalog.folders
         var failures = [String]()
-        print("Testing category changes from the last tile")
         library.select(library.results.count - 1)
         try? await Task.sleep(nanoseconds: 800_000_000)
         for name in ["Animals", "Angry", "Love", "Surprised", "Party", "Playful"] + folders {
-            print("Opening \(name)")
             let row = folders.firstIndex(of: name)!
             await click(x: 70, y: CGFloat(289 + row * 25))
             guard library.folder == name, !library.results.isEmpty,
@@ -323,19 +321,16 @@ final class App: NSObject, NSApplicationDelegate {
             }
             if ["Animals", "Love", "Party"].contains(name) { savePreview("mac-preview-\(name)") }
             let first = library.results[0]
-            print("Checking \(first.name)")
             library.clearRecent()
             await click(x: 280, y: 205)
             if library.recent.first != first.text {
                 failures.append("\(name) expected \(first.name), copied \(library.recent.first ?? "nothing")")
             }
-            print("\(name): \(library.results.count) faces, copied \(library.recent.first ?? "nothing")")
         }
         await click(x: 70, y: 164)
         if library.folder != Catalog.all { failures.append("Couldn't return to All Emoticons") }
         // Search updates the same grid without changing folders.
         for query in ["shrug", "table flip", ""] {
-            print("Search: \(query)")
             library.query = query
             try? await Task.sleep(nanoseconds: 200_000_000)
             library.clearRecent()
